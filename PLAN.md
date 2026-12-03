@@ -1,7 +1,7 @@
 # Melbourne Housing Stress Tracker — Project Plan
 
 > Living plan. Update this file whenever a decision changes.
-> Owner: Tony · Last updated: 2026-12-01
+> Owner: Tony · Last updated: 2026-12-03
 
 ## 1. Goal
 
@@ -230,7 +230,10 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 ## 13. Current status
 
 - [x] Topic, scope and architecture decided
-- [x] Phase 0 skeleton runs on synthetic data: rent + CPI extractors, dbt + DuckDB (17 tests), Dagster, a throwaway Streamlit page
+- [x] Folder structure created (extractors, dbt, orchestration, ml, agent, frontend, infra, docs, tests, scripts)
+- [x] Data source tracking sheet (Google Sheet, 23 sources S01–S23 + glossary)
+- [x] Homes Victoria median-rent XLSX (Jun 2026) opened; layout recorded in `docs/sources/`
+- [ ] Phase 0 skeleton: **not in this repo yet** (earlier note about a synthetic-data skeleton with extractors, dbt + DuckDB, Dagster and Streamlit was wrong; nothing of that exists here, `app.py` is empty)
 - [x] UI design (Overview + Ask) on the design canvas
 - [ ] Run extractors against real data (verify the Homes Victoria Excel parser and the ABS CPI series key)
 - [ ] Add Census income → affordability mart
