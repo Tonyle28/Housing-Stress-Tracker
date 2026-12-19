@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_real_rent_lga
+    description: >
+      Real rent and year-on-year change. Grain: lga x dwelling_type x quarter.
+      Suppressed rows are kept with NULL rents. Dashboards default to dwelling_type = 'All properties'.
+    columns:
+      - name: region
+        data_tests: [not_null]
+      - name: lga
+        data_tests: [not_null]
+      - name: dwelling_type
+        data_tests: [not_null]
+      - name: bedrooms
+        description: NULL for 'All properties'.
+      - name: property_type
+        description: flat, house or all.
+      - name: quarter
+        description: Quarter-end date.
+        data_tests: [not_null]
+      - name: lettings_count
+        description: New lettings in the quarter. NULL when suppressed.
+      - name: median_rent_weekly
+        description: Nominal median weekly rent, AU$. NULL when suppressed.
+      - name: is_suppressed
+        data_tests: [not_null]
+      - name: cpi_index
+        description: Melbourne All groups CPI, quarterly index.
+        data_tests: [not_null]
+      - name: base_quarter
+        description: Quarter whose dollars real_rent_weekly is expressed in (latest rent quarter).
+        data_tests: [not_null]
+      - name: real_rent_weekly
+        description: median_rent_weekly x CPI(base_quarter) / CPI(quarter), AU$.
+      - name: nominal_yoy
+        description: Percent change in median_rent_weekly vs the same quarter a year earlier.
+      - name: real_yoy
+        description: Percent change in real_rent_weekly vs the same quarter a year earlier.
+
+unit_tests:
+  - name: real_rent_and_yoy_logic
+    description: SYNTHETIC rows. 10% nominal rise with 5% inflation; a suppressed prior year gives NULL YoY.
+    model: fct_real_rent_lga
+    given:
+      - input: ref('stg_rent')
+        rows:
+          - {region: R, lga: A, bedrooms: null, property_type: all, lettings_count: null, dwelling_type: All properties, quarter: 2025-06-30, median_rent_weekly: 500, is_suppressed: false}
+          - {region: R, lga: A, bedrooms: null, property_type: all, lettings_count: null, dwelling_type: All properties, quarter: 2026-06-30, median_rent_weekly: 550, is_suppressed: false}
+          - {region: R, lga: B, bedrooms: null, property_type: all, lettings_count: null, dwelling_type: All properties, quarter: 2025-06-30, median_rent_weekly: null, is_suppressed: true}
+          - {region: R, lga: B, bedrooms: null, property_type: all, lettings_count: null, dwelling_type: All properties, quarter: 2026-06-30, median_rent_weekly: 400, is_suppressed: false}
+      - input: ref('stg_cpi')
+        rows:
+          - {quarter: 2025-06-30, cpi_index: 100.0}
+          - {quarter: 2026-06-30, cpi_index: 105.0}
+          - {quarter: 2026-09-30, cpi_index: 200.0}  # newer than the rent data: must not become the base
+    expect:
+      rows:
+        - {lga: A, quarter: 2025-06-30, real_rent_weekly: 525.0, nominal_yoy: null, real_yoy: null}
+        - {lga: A, quarter: 2026-06-30, real_rent_weekly: 550.0, nominal_yoy: 10.0, real_yoy: 4.76}
+        - {lga: B, quarter: 2025-06-30, real_rent_weekly: null, nominal_yoy: null, real_yoy: null}
+        - {lga: B, quarter: 2026-06-30, real_rent_weekly: 400.0, nominal_yoy: null, real_yoy: null}

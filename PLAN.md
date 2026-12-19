@@ -1,7 +1,7 @@
 # Melbourne Housing Stress Tracker — Project Plan
 
 > Living plan. Update this file whenever a decision changes.
-> Owner: Tony · Last updated: 2026-12-03
+> Owner: Tony · Last updated: 2026-12-09
 
 ## 1. Goal
 
@@ -70,8 +70,9 @@ GitHub Actions (every 3 weeks: weekly Monday 06:00 cron that skips 2 of 3 weeks,
         → backtest → pick the best (LGA + suburb level), clusters, anomaly checks
      4. RAG prep (Phase 2+, only when policy docs changed): fetch → chunk → embed
      5. Export marts + forecasts → JSON → commit to frontend → Cloudflare Pages rebuilds
-     6. Upload DuckDB, Parquet, model files and embeddings to OCI Object Storage
-        (state between runs, and the hand-off point to the VM)
+     6. Save state between runs (DuckDB, Parquet, manifests, model files):
+        Phase 0–1 → GitHub Release asset (no cloud account needed);
+        Phase 2+  → OCI Object Storage, also the hand-off point to the VM (D13)
 
 React site (static, Cloudflare Pages)
   ├─ Dashboard pages read JSON
@@ -88,7 +89,7 @@ OCI VM (Phase 2+ only): pulls new files from Object Storage (no DB port exposed)
 
 | Layer | Tool |
 |---|---|
-| Extract | Python 3.12+, requests, pandas, openpyxl |
+| Extract | Python 3.13 (pinned in `.python-version` and CI), requests, pandas, openpyxl |
 | Source registry | `extractors/sources.yml` (generated from the tracking sheet) |
 | Storage | Parquet (raw/landing); DuckDB warehouse (Phase 0–1); Postgres + pgvector on the VM for the agent (Phase 2+) |
 | Transform + tests | dbt (`dbt-duckdb`; `dbt-postgres` target added in Phase 2) |
@@ -107,24 +108,23 @@ OCI VM (Phase 2+ only): pulls new files from Object Storage (no DB port exposed)
 
 | Table | Grain | Key columns |
 |---|---|---|
-| `fct_real_rent_lga` | LGA × quarter | nominal rent, real rent, YoY % change |
+| `fct_real_rent_lga` | LGA × dwelling type × quarter (D15) | nominal rent, real rent (in latest rent-quarter dollars), `base_quarter`, nominal and real YoY % |
 | `dim_lga` | LGA × ASGS year | `(lga_code, asgs_year)`, name, region, 2021↔2026 crosswalk, SEIFA, homelessness 2021 |
 | `fct_affordability_lga` | LGA × quarter | `rent_to_income_est` (median rent ÷ Census 2021 income indexed by WPI; labelled as an estimate), stress level |
 | `fct_affordable_lettings_lga` | LGA × quarter | share of new lettings affordable to low-income households (S03) |
 | `fct_housing_demand` | period × metric × source (state level) | VHR applications (quarterly), homelessness support (yearly) |
 | `lga_stress_summary` | LGA (latest quarter) | composite stress score, rank, 1y / 3y change |
+| `rent_finder_suburbs` | suburb × dwelling type | current rent, selected forecast, centroid, cluster; exported as JSON for Rent Finder |
 | `meta_data_freshness` | source | latest period, load time, row count, test result |
 
 ### ML outputs
 
 | Table | Content |
 |---|---|
-| `ml_rent_forecast` | 4-quarter rent forecast per LGA and per suburb × dwelling type, with prediction intervals and the model used |
+| `ml_rent_forecast` | 4-quarter rent forecast per LGA and per suburb × dwelling type from **every** candidate model, with prediction intervals; `is_selected` marks the backtest winner |
 | `ml_model_metrics` | MAE / MAPE of every candidate model vs naive baseline, per retrain; which model won |
 | `ml_lga_clusters` | Cluster per LGA + cluster profile |
 | `ml_anomalies` | Unusual values and revised historical figures |
-
-| `rent_finder_suburbs` | Per suburb × dwelling type: current rent, forecast, centroid, cluster; exported as JSON for Rent Finder |
 
 ### Final products
 - Public website: static React dashboard, Rent Finder and chat page
@@ -140,7 +140,7 @@ Design reference: the UI canvas (Overview + Ask pages).
 | 1. Overview | 4 KPI cards; LGA tile map coloured by stress score (click to select an area); top-8 real-rent-growth ranking; nominal vs real rent chart; quarterly summary | Where is pressure highest? |
 | 2. Rents | Time series, nominal/real toggle, compare multiple LGAs, filter by dwelling type | Are rents beating inflation? |
 | 3. Affordability | LGAs ranked by rent-to-income; highlight above 30% (rental stress); rent vs income scatter | Where are renters most stressed? |
-| 4. Forecast | 4-quarter forecast with intervals; model error vs baseline; cluster map | What comes next? |
+| 4. Forecast | 4-quarter forecast with intervals from the selected (best) model by default; a "Compare models" panel lets users toggle other models' forecasts on the same chart and see each model's backtest error vs baseline; cluster map | What comes next? Why this model? |
 | 5. Rent Finder | Inputs: weekly budget, bedrooms / dwelling type, workplace address, max commute, weights. Output: ranked suburbs with current rent, 4-quarter forecast + interval, % of budget now and in a year, chance of exceeding budget, distance (v1) or public-transport time (v2), reasons, and links to matching searches on listing sites | Which suburbs suit me? |
 | 6. Ask | Chat with the agent; answers show tables/charts, the SQL used and cited sources; suggested questions | What are my rights? How is area X doing? |
 
@@ -173,7 +173,7 @@ LLMs run through an API, not on the VM: the VM has only 2 OCPUs and no GPU.
 | Container (VM, Phase 2+) | Est. RAM | Role |
 |---|---|---|
 | Postgres + pgvector | ~1.5 GB | Copy of marts, vector store |
-| Agent API (FastAPI) | ~0.5 GB | LLM calls, rate limiting, 3 tools |
+| Agent API (FastAPI) | ~0.5 GB | LLM calls, rate limiting, 4 tools (SQL, forecast, RAG, Rent Finder) |
 | Embedding model | ~0.5 GB | Embeds questions and documents |
 | Caddy | < 0.1 GB | HTTPS for `api.<domain>` |
 | **Total** | **~2.5–3 GB / 12 GB** | Headroom for OS and cache |
@@ -181,7 +181,7 @@ LLMs run through an API, not on the VM: the VM has only 2 OCPUs and no GPU.
 RAM figures are estimates, not measured. Set `mem_limit` per container.
 
 ### Deploy steps
-1. Phase 0: add `.github/workflows/pipeline.yml` (cron + manual trigger): extractors → `dbt build` → JSON export. Keep the DuckDB file and Parquet between runs in OCI Object Storage.
+1. Phase 0: add `.github/workflows/pipeline.yml` (cron + manual trigger): extractors → `dbt build` → JSON export. Keep the DuckDB file, Parquet and manifests between runs as a GitHub Release asset (D13).
 2. Connect the frontend to Cloudflare Pages and point `<domain>` at Pages. The pipeline commits new JSON; Pages rebuilds.
 3. Phase 2: Terraform creates the VCN, subnet, security list (ports 22, 80 and 443 only), the A1 VM and the bucket.
 4. `docker compose up -d` on the VM: Postgres + pgvector, Agent API, Caddy. A small job on the VM checks Object Storage (e.g. hourly) and loads new marts, forecasts and embeddings into Postgres. Nothing pushes into the VM, so no database port is exposed.
@@ -221,7 +221,7 @@ Expected effort is about **1–2 hours per quarter**. Everything else runs on it
 | dbt tests | Every build | Yes. A failure blocks publish and sends an email alert |
 | Retrain + backtest candidate models, refresh clusters, anomaly check, LLM summary | When new rent data arrives (~quarterly) | Yes |
 | Export JSON → redeploy dashboard | After a successful build | Yes (pipeline + Cloudflare Pages) |
-| Upload DuckDB + Parquet state to Object Storage | Every run | Yes |
+| Save DuckDB + Parquet state (GitHub Release asset; OCI Object Storage from Phase 2) | Every run | Yes |
 | Postgres backup (Phase 2+) | Daily, keep 14 copies | Yes (cron + `pg_dump`) |
 | Uptime check | Every 5 min | Yes (Healthchecks.io / UptimeRobot) |
 | OS + image updates | Monthly | Semi (unattended-upgrades) |
@@ -235,8 +235,8 @@ Expected effort is about **1–2 hours per quarter**. Everything else runs on it
 
 | Phase | Weeks | Scope | Exit gate |
 |---|---|---|---|
-| 0. Core pipeline | 1–4 | Rent, CPI, Census → dbt (DuckDB) → JSON → React dashboard on Cloudflare; scheduled by GitHub Actions (no VM yet) | Runs unattended, all tests pass |
-| 1. ML | 5–6 | Pluggable forecast models with backtest selection (LGA + suburb), LGA clustering, anomaly checks; add S02 suburb rents | Best model beats naive baseline (or the result is reported honestly) |
+| 0. Core pipeline | 1–4 | Rent + CPI → dbt (DuckDB, `fct_real_rent_lga`) → JSON → React dashboard on Cloudflare; scheduled by GitHub Actions (no cloud account needed) | Runs unattended, all tests pass |
+| 1. Affordability + ML | 5–6 | Census + WPI → `fct_affordability_lga`, `dim_lga` with crosswalk; pluggable forecast models with backtest selection (LGA + suburb), model comparison panel, LGA clustering, anomaly checks; add S02 suburb rents | Best model beats naive baseline (or the result is reported honestly) |
 | 1.5 Rent Finder v1 | 7–8 | In-browser filter + score of suburbs, forecast integration, distance to workplace (geocoding), listing-site search links | Sensible results on a set of hand-checked cases |
 | 2. RAG + SQL | 9–10 | OCI VM + Postgres/pgvector (pulls from Object Storage), policy docs → pgvector, text-to-SQL, add RoGS + AIHW data | Answers cite sources |
 | 3. Agent | 11–12 | 4-tool agent, 40-question eval set, quarterly summary; Rent Finder v2 with public-transport commute times (GTFS) | ≥ 80% correct |
@@ -261,7 +261,7 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 
 ## 12. Conventions
 
-- Python 3.12 with type hints. Each extractor is one module exposing `fetch()`, `parse()` and `run()`.
+- Python 3.13 (pinned in `.python-version`; CI uses the same version; needs dbt-core ≥ 1.11) with type hints. Each extractor is one module exposing `fetch()`, `parse()` and `run()`.
 - Loads are idempotent: keep raw files, write a manifest, and fully reload per release because sources revise history.
 - dbt: `stg_*` are views; `fct_*` / `dim_*` / `ml_*` are tables. Every model has not_null/unique tests on its keys, plus business-rule tests.
 - Everything must fit in 12 GB RAM. No Spark cluster, no multi-broker Kafka, no local LLM.
@@ -277,9 +277,11 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 - [x] Data source tracking sheet (Google Sheet, 23 sources S01–S23 + glossary + check list)
 - [x] UI design (Overview + Ask) on the design canvas
 - [x] S01 extractor (`extractors/rent.py`) runs on real data: 60,277 rows, 79 LGAs, 109 quarters (Jun 1999–Jun 2026), 7 dwelling types; 5 pytest tests pass (2026-12-03). Layout in `docs/sources/`
-- [ ] S04 CPI extractor (`extractors/cpi.py`)
-- [ ] dbt + DuckDB: `stg_rent`, `stg_cpi`, `fct_real_rent_lga` + tests
-- [ ] `extractors/sources.yml`
+- [x] S04 CPI extractor (`extractors/cpi.py`) runs on real data: 313 quarters (1948-Q3 to 2026-Q3), 5 pytest tests pass (2026-12-05). Layout in `docs/sources/`
+- [x] dbt staging: `stg_rent`, `stg_cpi` on DuckDB, 17 checks pass (2026-12-05)
+- [x] dbt mart `fct_real_rent_lga` + tests (D15); full `dbt build` 29/29 passes (2026-12-09)
+- [x] `extractors/sources.yml`, shared `extractors/common.py` and one-command `python -m extractors.run` (2026-12-09)
+- [ ] Remaining tabular sources before automation (D16): S12 → S08 → S05–S06 → S09–S11 → S03 → S02
 - [ ] GitHub Actions pipeline workflow (cron + manual)
 - [ ] Census + WPI → `fct_affordability_lga`; `dim_lga` with crosswalk
 - [ ] Start VHR snapshots
@@ -295,7 +297,6 @@ Note: a synthetic-data skeleton (dbt models + 17 tests, Dagster definitions, sto
 - Which OCI home region does the account use (Melbourne or Sydney), and does it have A1 capacity?
 - Framing: all of Melbourne by LGA, or a student lens around university areas?
 - Domain name?
-- Where to keep DuckDB state between GitHub Actions runs: OCI Object Storage or a GitHub Release asset?
 - Exact search-URL formats for realestate.com.au and Domain (verify before building links); does Domain's developer API accept individual projects?
 - Rent Finder scoring weights: defaults and which ones users can change.
 
@@ -305,6 +306,10 @@ Add a row whenever an architectural decision is made or changed. Newest first.
 
 | # | Date | Decision | Why | Revisit when |
 |---|---|---|---|---|
+| D16 | 2026-12-09 | Build order: pull the remaining Phase 0–1 tabular sources and build their marts first, then the GitHub Actions workflow, then JSON export and the dashboard | Automating two sources adds little; one pass over a complete pipeline is simpler | Source work stalls and a visible demo is needed sooner |
+| D15 | 2026-12-09 | `fct_real_rent_lga` grain is LGA × dwelling type × quarter; real rent is in the dollars of the latest rent quarter (stored as `base_quarter`); suppressed rows are kept with NULL values | The source has 7 dwelling types that forecasts and Rent Finder need; latest-quarter dollars are easy to read; gaps stay visible | A fixed base is needed to compare figures across releases |
+| D14 | 2026-12-03 | The Forecast page shows the backtest winner by default and a "Compare models" panel with every candidate's forecast and error; users never need to pick a model | Transparency and a good demo; non-technical users still see one answer | JSON size becomes a problem |
+| D13 | 2026-12-03 | Pipeline state between runs is a GitHub Release asset in Phase 0–1; OCI Object Storage from Phase 2 (also the VM hand-off) | Phase 0 should need no cloud account; data is a few hundred KB | State grows beyond release-asset limits |
 | D12 | 2026-12-03 | Listing sites (realestate.com.au, Domain) are reached through pre-filled search links only; no scraping, no stored listings | Their terms prohibit scraping; APIs are partner-only | An official API is approved |
 | D11 | 2026-12-03 | The VM pulls new data (marts, forecasts, embeddings) from OCI Object Storage; GitHub Actions never pushes into the VM | No database port exposed; one hand-off point for dashboard and VM | Near-real-time updates are needed |
 | D10 | 2026-12-03 | Rent Finder = filter + transparent weighted score, with ML used for forecasts and similarity; v1 runs in the browser, v2 (PT commute) on the VM | No labels exist for a supervised recommender; explainable results; v1 needs no server | Click feedback becomes available (learning-to-rank) |

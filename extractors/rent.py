@@ -11,24 +11,16 @@ Run:  python -m extractors.rent
 
 from __future__ import annotations
 
-import hashlib
-import json
 import re
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-import requests
 
-CKAN_URL = "https://discover.data.vic.gov.au/api/3/action/package_show"
-DATASET_ID = "rental-report-quarterly-quarterly-median-rents-by-lga"
-USER_AGENT = "housing-stress-tracker/0.1 (personal portfolio project)"
+from extractors import common
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW_DIR = ROOT / "data" / "raw" / "s01_median_rents"
-LANDING_DIR = ROOT / "data" / "landing"
-MANIFEST = RAW_DIR / "manifest.json"
-OUTPUT = LANDING_DIR / "s01_median_rent_lga.parquet"
+DATASET_ID = common.source_config("S01")["dataset_id"]
+RAW_DIR = common.RAW_ROOT / "s01_median_rents"
+OUTPUT = common.LANDING_DIR / "s01_median_rent_lga.parquet"
 
 MONTH_END = {"mar": (3, 31), "jun": (6, 30), "sep": (9, 30), "dec": (12, 31)}
 # Rows in column B that are subtotals, not LGAs.
@@ -60,47 +52,20 @@ def latest_resource(package: dict) -> dict:
     return best[1]
 
 
-def fetch(force: bool = False) -> tuple[Path, bool]:
-    """Download the newest file. Returns (path, changed_since_last_run)."""
-    headers = {"User-Agent": USER_AGENT}
-    pkg = requests.get(CKAN_URL, params={"id": DATASET_ID}, headers=headers, timeout=60)
-    pkg.raise_for_status()
-    package = pkg.json()["result"]
+def fetch() -> tuple[Path, bool]:
+    """Download the newest file. Returns (path, changed_since_last_download)."""
+    package = common.ckan_package(DATASET_ID)
     res = latest_resource(package)
-
-    resp = requests.get(res["url"], headers=headers, timeout=120)
-    resp.raise_for_status()
-    content = resp.content
+    content = common.http_get(res["url"], timeout=120)
     if content[:2] != b"PK":  # xlsx is a zip; guards against HTML error/outage pages
         raise RuntimeError(f"{res['url']} did not return an XLSX file")
-
-    sha = hashlib.sha256(content).hexdigest()
-    previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
-    changed = force or previous.get("sha256") != sha
-
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
-    path = RAW_DIR / f"median_rents_lga_{sha[:8]}_{stamp}.xlsx"
-    if changed or not path.exists():
-        path.write_bytes(content)
-        MANIFEST.write_text(
-            json.dumps(
-                {
-                    "dataset": DATASET_ID,
-                    "resource_name": res.get("name"),
-                    "source_url": res["url"],
-                    "sha256": sha,
-                    "bytes": len(content),
-                    "downloaded_at": datetime.now(timezone.utc).isoformat(),
-                    "file": path.name,
-                    "metadata_modified": package.get("metadata_modified"),
-                },
-                indent=2,
-            )
-        )
-    else:
-        path = RAW_DIR / previous["file"]
-    return path, changed
+    meta = {
+        "dataset": DATASET_ID,
+        "resource_name": res.get("name"),
+        "source_url": res["url"],
+        "metadata_modified": package.get("metadata_modified"),
+    }
+    return common.save_raw(RAW_DIR, content, "median_rents_lga", ".xlsx", meta)
 
 
 # --------------------------------------------------------------------------- parse
@@ -165,15 +130,7 @@ def parse(path: Path) -> pd.DataFrame:
 
 # --------------------------------------------------------------------------- run
 def run(force: bool = False) -> pd.DataFrame:
-    path, changed = fetch(force=force)
-    if not changed and OUTPUT.exists():
-        print(f"No new release (file unchanged: {path.name}); keeping {OUTPUT.name}")
-        return pd.read_parquet(OUTPUT)
-    df = parse(path)
-    LANDING_DIR.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(OUTPUT, index=False)  # full reload: sources revise history
-    print(f"Wrote {len(df):,} rows to {OUTPUT.relative_to(ROOT)}")
-    return df
+    return common.run_source(fetch, parse, RAW_DIR, OUTPUT, force)
 
 
 if __name__ == "__main__":

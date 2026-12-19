@@ -31,22 +31,44 @@ Melbourne is rent pressure building, how fast, and what can renters do about it.
 
 ## How to run
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
+python3.13 -m venv .venv && source .venv/bin/activate   # Python pinned in .python-version
 pip install -r requirements.txt
-python -m extractors.rent      # S01: Homes Victoria median rents by LGA
+python -m extractors.run       # all active sources (--only S04, --force)
 pytest -q
+dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckDB file in data/warehouse/
 ```
 
 ## Current state (update every session)
-- Phase 0 in progress. S01 extractor works on real data.
-- Next: S04 CPI extractor → dbt + DuckDB (`stg_rent`, `stg_cpi`, `fct_real_rent_lga` + tests)
-  → `extractors/sources.yml` → GitHub Actions pipeline workflow (every 3 weeks).
+- Phase 0 in progress. S01 (rent) and S04 (CPI) extractors work on real data.
+- dbt staging + mart `fct_real_rent_lga` done (D15); `dbt build` 29/29 passes.
+- Extractors share `extractors/common.py`; registry in `extractors/sources.yml`.
+- Next (D16): sources S12 → S08 → S05–S06 → S09–S11 → S03 → S02, each with extractor, test,
+  staging and note; then marts, GitHub Actions, JSON export, dashboard.
 - Planned later (do not start before Phase 0 is stable): pluggable forecast models (Phase 1),
   Rent Finder v1 in the browser (Phase 1.5), RAG + agent on the OCI VM (Phase 2–3).
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
-- As of 2026-12-03, local `main` is 1 commit ahead of `origin/main` (not pushed).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-09 · Claude Code · Added `extractors/common.py` (connections, raw files, manifest, Parquet),
+  `sources.yml` and `run.py`; `rent.py` / `cpi.py` keep only source-specific code. Fixed two bugs:
+  duplicate raw copies on a later day, and stale Parquet after a failed parse. 15 pytest pass, Parquet
+  identical to before, `dbt build` 29/29. Build order changed (D16). Not committed.
+- 2026-12-09 · Claude Code · Mart `fct_real_rent_lga` (real rent, nominal/real YoY; Tony approved D15),
+  1 dbt unit test (SYNTHETIC rows) + 3 singular tests; `dbt build` 29/29. Cross-checked all 60,277 rows
+  against a pandas recompute (max diff 0.005, rounding). Added `scripts/export_for_review.py` on 12-05.
+  Not committed.
+- 2026-12-05 · Claude Code · dbt staging: `dbt/` project (dbt-core 1.12, dbt-duckdb 1.11 on Python 3.13),
+  views `stg_rent` (trim, 'Mornington Penin'a' -> 'Mornington Peninsula', bedrooms, property_type) and
+  `stg_cpi`; 2 generic + 5 singular tests plus column tests, 17 checks pass. Added dbt deps to
+  `requirements.txt`, `dbt/.user.yml` to `.gitignore`. Not committed.
+- 2026-12-05 · Claude Code · Wrote `extractors/cpi.py` (S04, ABS CPI Melbourne quarterly, SDMX CSV)
+  and `tests/test_cpi.py`; layout in `docs/sources/S04_cpi_layout.md`. Real run: 313 quarters
+  (1948-Q3 to 2026-Q3), covers every rent quarter. Note: quarterly 2025-Q3 = 99.66; only the
+  monthly Sep 2025 is exactly 100. Not committed.
+- 2026-12-03 · chat · Fixed plan inconsistencies found by Claude Code: Census moved to Phase 1;
+  agent has 4 tools; state store = GitHub Release asset in Phase 0–1, OCI from Phase 2 (D13);
+  Python pinned to 3.13 (`.python-version`, needs dbt-core ≥ 1.11); `rent_finder_suburbs` row
+  moved into the marts table; Forecast page gets a "Compare models" panel (D14). Not committed.
 - 2026-12-03 · chat · Added decisions D8–D12 to `PLAN.md`: run every 3 weeks; model-agnostic
   forecasting with backtest selection; Rent Finder (budget, bedrooms, workplace → ranked suburbs
   + 4-quarter forecast, filter + transparent score, v1 in browser); VM pulls from Object Storage;

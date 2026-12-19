@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: stg_rent
+    description: >
+      Cleaned S01 median rents. Grain: lga x dwelling_type x quarter (79 LGAs x 7 dwelling types x 109 quarters).
+      Suppressed cells are kept with NULL values and is_suppressed = true; they are never 0.
+    columns:
+      - name: region
+        data_tests: [not_null]
+      - name: lga
+        data_tests: [not_null]
+      - name: dwelling_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 1 bedroom flat
+                  - 2 bedroom flat
+                  - 3 bedroom flat
+                  - 2 bedroom house
+                  - 3 bedroom house
+                  - 4 bedroom house
+                  - All properties
+      - name: quarter
+        description: Quarter-end date, e.g. 2026-06-30.
+        data_tests: [not_null]
+      - name: lettings_count
+        description: Number of new lettings in the quarter. NULL when suppressed.
+      - name: median_rent_weekly
+        description: Median weekly rent of new lettings, AU$. NULL when suppressed.
+      - name: is_suppressed
+        data_tests: [not_null]
+      - name: bedrooms
+        description: Number of bedrooms; NULL for 'All properties'.
+      - name: property_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [flat, house, all]
+
+  - name: stg_cpi
+    description: Cleaned S04 CPI, one row per quarter. Quarterly index (quarter average), not the monthly series.
+    columns:
+      - name: quarter
+        description: Quarter-end date, same convention as stg_rent.
+        data_tests: [not_null, unique]
+      - name: cpi_index
+        data_tests: [not_null]

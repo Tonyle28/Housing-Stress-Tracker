@@ -1,0 +1,31 @@
+# Machine-readable source registry (decision D4). IDs match the tracking sheet.
+# status: active = has an extractor and is run by `python -m extractors.run`
+#         planned = next to be built (no extractor yet)
+
+sources:
+  - id: S01
+    name: Homes Victoria - quarterly median rents by LGA
+    status: active
+    module: extractors.rent
+    kind: ckan_xlsx
+    dataset_id: rental-report-quarterly-quarterly-median-rents-by-lga
+    licence: CC BY 4.0
+
+  - id: S04
+    name: ABS CPI - Melbourne, All groups, quarterly
+    status: active
+    module: extractors.cpi
+    kind: abs_sdmx
+    dataflow: ABS,CPI,2.0.0
+    key: 1.10001.10.2.Q
+    licence: CC BY 4.0
+
+  - {id: S12, name: Victorian Housing Register, status: planned}
+  - {id: S08, name: ABS Wage Price Index - Victoria, status: planned}
+  - {id: S05, name: ABS Census 2021 G02 by LGA, status: planned}
+  - {id: S06, name: "ABS Census 2021 G33, G37, G40 by LGA", status: planned}
+  - {id: S09, name: ABS SEIFA 2021 by LGA, status: planned}
+  - {id: S10, name: ASGS LGA boundaries 2021, status: planned}
+  - {id: S11, name: ASGS LGA boundaries 2026, status: planned}
+  - {id: S03, name: Homes Victoria - affordable lettings by LGA, status: planned}
+  - {id: S02, name: Homes Victoria - moving annual rents by suburb, status: planned}

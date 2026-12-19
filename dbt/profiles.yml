@@ -1,0 +1,7 @@
+housing_stress:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data/warehouse/housing.duckdb  # relative to the repository root; git-ignored (*.duckdb)
+      threads: 1

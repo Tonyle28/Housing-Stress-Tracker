@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: landing
+    description: Parquet files written by the extractors (data/landing/). Never edited by hand.
+    meta:
+      external_location: "data/landing/{name}.parquet"
+    tables:
+      - name: s01_median_rent_lga
+        description: >
+          Homes Victoria quarterly median rents by LGA (S01). Grain: LGA x dwelling type x quarter.
+          Suppressed cells are NULL with is_suppressed = true.
+      - name: s04_cpi_melbourne
+        description: >
+          ABS CPI, Melbourne, All groups, quarterly (S04). Grain: one row per quarter.
