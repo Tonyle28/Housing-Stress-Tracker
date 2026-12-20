@@ -28,7 +28,6 @@ RAW_DIR = common.RAW_ROOT / "s04_cpi_melbourne"
 OUTPUT = common.LANDING_DIR / "s04_cpi_melbourne.parquet"
 
 REQUIRED_COLUMNS = {"DATAFLOW", "FREQ", "TIME_PERIOD", "OBS_VALUE", "BASE_PERIOD"}
-QUARTER_END = {1: (3, 31), 2: (6, 30), 3: (9, 30), 4: (12, 31)}
 
 
 # --------------------------------------------------------------------------- fetch
@@ -44,11 +43,7 @@ def fetch() -> tuple[Path, bool]:
 
 
 # --------------------------------------------------------------------------- parse
-def _quarter_end(period: str) -> pd.Timestamp:
-    """'2025-Q3' -> 2025-09-30."""
-    year, q = period.split("-Q")
-    month, day = QUARTER_END[int(q)]
-    return pd.Timestamp(year=int(year), month=month, day=day)
+_quarter_end = common.abs_quarter_end  # kept under this name for tests
 
 
 def parse(path: Path) -> pd.DataFrame:

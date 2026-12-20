@@ -7,3 +7,4 @@ dbt-core>=1.11
 dbt-duckdb>=1.10
 duckdb>=1.1
 pyyaml>=6
+beautifulsoup4>=4.12

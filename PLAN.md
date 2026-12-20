@@ -281,10 +281,12 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 - [x] dbt staging: `stg_rent`, `stg_cpi` on DuckDB, 17 checks pass (2026-12-05)
 - [x] dbt mart `fct_real_rent_lga` + tests (D15); full `dbt build` 29/29 passes (2026-12-09)
 - [x] `extractors/sources.yml`, shared `extractors/common.py` and one-command `python -m extractors.run` (2026-12-09)
-- [ ] Remaining tabular sources before automation (D16): S12 → S08 → S05–S06 → S09–S11 → S03 → S02
+- [x] S12 VHR extractor (`extractors/vhr.py`, snapshot history) + `stg_vhr`; tested on a real page capture, `dbt build` 42 pass + 1 expected warn (2026-12-19)
+- [x] S08 WPI Victoria extractor (`extractors/wpi.py`) + `stg_wpi` (2026-12-20)
+- [ ] Remaining tabular sources before automation (D16): S05–S06 → S09–S11 → S03 → S02
 - [ ] GitHub Actions pipeline workflow (cron + manual)
 - [ ] Census + WPI → `fct_affordability_lga`; `dim_lga` with crosswalk
-- [ ] Start VHR snapshots
+- [ ] Start VHR snapshots: first live run on Tony's Mac; keep `data/raw/s12_vhr/` across Actions runs (D13)
 - [ ] Forecast model interface + backtest selection (Phase 1)
 - [ ] Rent Finder v1: S02 suburb rents, SAL centroids, geocoding, scoring, listing-site links (Phase 1.5)
 - [ ] React frontend from the design + JSON export step → Cloudflare Pages

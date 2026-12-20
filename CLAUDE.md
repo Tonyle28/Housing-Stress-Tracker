@@ -39,16 +39,29 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
 ```
 
 ## Current state (update every session)
-- Phase 0 in progress. S01 (rent) and S04 (CPI) extractors work on real data.
+- Phase 0 in progress. S01 (rent) and S04 (CPI) extractors work on real data. S12 (VHR)
+  extractor + `stg_vhr` built and tested on a real page capture; first live snapshot not taken yet
+  (needs a run on Tony's Mac: `python -m extractors.run --only S12`). S08 (WPI Victoria)
+  extractor + `stg_wpi` built; first real run also pending on the Mac.
 - dbt staging + mart `fct_real_rent_lga` done (D15); `dbt build` 29/29 passes.
 - Extractors share `extractors/common.py`; registry in `extractors/sources.yml`.
-- Next (D16): sources S12 → S08 → S05–S06 → S09–S11 → S03 → S02, each with extractor, test,
+- Next (D16): sources S05–S06 → S09–S11 → S03 → S02, each with extractor, test,
   staging and note; then marts, GitHub Actions, JSON export, dashboard.
 - Planned later (do not start before Phase 0 is stable): pluggable forecast models (Phase 1),
   Rent Finder v1 in the browser (Phase 1.5), RAG + agent on the OCI VM (Phase 2–3).
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-20 · chat · S08 WPI: `extractors/wpi.py` (ABS,WPI,1.2.0, key 1.THRPEB.7.TOT.10.2.Q,
+  Original only: no SA series for states; base 2008-09 = 100, rebase check), 3 pytest (26 total pass),
+  `stg_wpi` + consecutive-quarter test. Moved the ABS 'YYYY-Qn' date helper into `common.py`.
+  Series checked in the browser (117 quarters, 1997-Q3 to 2026-Q3); chat's sandbox can't reach the
+  ABS API, so no real Parquet yet. Not committed.
+- 2026-12-19 · chat · S12 VHR: `extractors/vhr.py` (20 HTML tables -> tidy rows; snapshot kept only
+  when the numbers change; landing rebuilt from all snapshots), real-page fixture + 8 pytest (23 total
+  pass), `stg_vhr` + 3 singular tests (`dbt build` 42 pass, 1 expected warn: the source's own 27-row
+  slip in transfer bedrooms Jun-26). Added `beautifulsoup4`. Layout in `docs/sources/S12_vhr_layout.md`.
+  Chat's sandbox cannot reach homes.vic.gov.au, so no live snapshot yet. Not committed.
 - 2026-12-09 · Claude Code · Added `extractors/common.py` (connections, raw files, manifest, Parquet),
   `sources.yml` and `run.py`; `rent.py` / `cpi.py` keep only source-specific code. Fixed two bugs:
   duplicate raw copies on a later day, and stale Parquet after a failed parse. 15 pytest pass, Parquet

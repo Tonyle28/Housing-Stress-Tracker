@@ -57,6 +57,16 @@ def abs_url(dataflow: str, key: str) -> str:
     return f"{ABS_DATA_URL}/{dataflow}/{key}"
 
 
+ABS_QUARTER_END = {1: (3, 31), 2: (6, 30), 3: (9, 30), 4: (12, 31)}
+
+
+def abs_quarter_end(period: str) -> pd.Timestamp:
+    """ABS TIME_PERIOD '2025-Q3' -> 2025-09-30 (same quarter-end convention as rent)."""
+    year, q = period.split("-Q")
+    month, day = ABS_QUARTER_END[int(q)]
+    return pd.Timestamp(year=int(year), month=month, day=day)
+
+
 def abs_csv(dataflow: str, key: str) -> bytes:
     """One ABS Data API series as SDMX CSV."""
     content = http_get(abs_url(dataflow, key), accept=ABS_CSV_ACCEPT)

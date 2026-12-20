@@ -13,3 +13,13 @@ sources:
       - name: s04_cpi_melbourne
         description: >
           ABS CPI, Melbourne, All groups, quarterly (S04). Grain: one row per quarter.
+      - name: s08_wpi_vic
+        description: >
+          ABS Wage Price Index, Victoria, total hourly rates of pay excl. bonuses, all sectors and
+          industries, Original (S08). Grain: one row per quarter. Base 2008-09 = 100.
+      - name: s12_vhr
+        description: >
+          Victorian Housing Register applications, state level (S12). One block of rows per page
+          snapshot (snapshot_at); the page shows only the last 5 quarters, so history = all snapshots.
+          Grain: snapshot_at x applicant_group x application_subset x table_id x category x quarter.
+          '<5' cells are NULL with is_suppressed = true.

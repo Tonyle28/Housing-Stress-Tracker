@@ -48,3 +48,54 @@ models:
         data_tests: [not_null, unique]
       - name: cpi_index
         data_tests: [not_null]
+
+  - name: stg_wpi
+    description: >
+      Cleaned S08 Wage Price Index for Victoria, one row per quarter. Original series (ABS has no
+      seasonally adjusted state series), so compare a quarter with the same quarter a year earlier.
+    columns:
+      - name: quarter
+        description: Quarter-end date, same convention as stg_rent.
+        data_tests: [not_null, unique]
+      - name: wpi_index
+        description: Index, financial year 2008-09 = 100.
+        data_tests: [not_null]
+
+  - name: stg_vhr
+    description: >
+      Cleaned S12 VHR applications (Victoria-wide, no LGA split). Grain: applicant_group x
+      application_subset x table_id x category x quarter, latest snapshot per quarter.
+      '<5' cells are NULL with is_suppressed = true; never 0. Total rows have is_total = true.
+    columns:
+      - name: applicant_group
+        description: new = not yet in social housing; transfer = current tenants asking to move.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [new, transfer]
+      - name: application_subset
+        description: all, or only Priority access / Register of interest applications.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [all, priority_access, register_of_interest]
+      - name: table_id
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [application_type, vhr_category, family_violence, aboriginal,
+                         household_type, bedrooms, preferred_provider]
+      - name: category
+        data_tests: [not_null]
+      - name: quarter
+        description: Quarter-end date, same convention as stg_rent.
+        data_tests: [not_null]
+      - name: value
+        description: Number of applications. NULL when suppressed ('<5').
+      - name: is_suppressed
+        data_tests: [not_null]
+      - name: is_total
+        data_tests: [not_null]
