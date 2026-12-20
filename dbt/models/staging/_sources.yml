@@ -37,3 +37,11 @@ sources:
         description: ABS ASGS 2021 LGAs in Victoria (code, name, area). Codes used by Census 2021 and SEIFA.
       - name: s11_lga_2026_vic
         description: ABS ASGS 2026 LGAs in Victoria (code, name, area, ABS label point as centre). Shapes in s11_lga_2026_vic.geojson.
+      - name: s03_affordable_lettings_lga
+        description: >
+          Homes Victoria affordable new lettings by LGA (S03): count and share of new lettings affordable
+          to Centrelink households (rent <= 30% of income). Grain: LGA x dwelling type x quarter.
+      - name: s02_moving_annual_rent_suburb
+        description: >
+          Homes Victoria moving annual (12-month) median rent of new lettings by suburb group (S02).
+          Grain: suburb group x dwelling type x quarter. Suburb groups are Homes Victoria's, not ABS suburbs.

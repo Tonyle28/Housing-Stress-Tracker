@@ -11,101 +11,36 @@ Run:  python -m extractors.rent
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pandas as pd
 
-from extractors import common
+from extractors import common, homes_vic
 
 DATASET_ID = common.source_config("S01")["dataset_id"]
 RAW_DIR = common.RAW_ROOT / "s01_median_rents"
 OUTPUT = common.LANDING_DIR / "s01_median_rent_lga.parquet"
 
-MONTH_END = {"mar": (3, 31), "jun": (6, 30), "sep": (9, 30), "dec": (12, 31)}
 # Rows in column B that are subtotals, not LGAs.
 NON_LGA = {"Group Total", "Table Total", "Metro", "Non-Metro", "Victoria"}
-SUPPRESSED = "-"
+SUPPRESSED = homes_vic.SUPPRESSED
+
+# kept under these names for tests and callers
+_quarter_end = homes_vic.quarter_end
+latest_resource = homes_vic.latest_resource
 
 
 # --------------------------------------------------------------------------- fetch
-def _quarter_key(text: str) -> tuple[int, int] | None:
-    """Return (year, month) for text like 'Median Rents by LGA Sept 2024' or a URL slug."""
-    t = text.lower().replace("-", " ")
-    m = re.search(r"\b(mar|jun|sep|dec)[a-z]*\W+(?:quarter\W+)?(\d{4})", t)
-    if not m:
-        return None
-    return int(m.group(2)), MONTH_END[m.group(1)][0]
-
-
-def latest_resource(package: dict) -> dict:
-    """Pick the XLSX resource for the newest quarter."""
-    best: tuple[tuple[int, int], dict] | None = None
-    for res in package["resources"]:
-        if (res.get("format") or "").upper() != "XLSX":
-            continue
-        key = _quarter_key(res.get("name") or "") or _quarter_key(res.get("url") or "")
-        if key and (best is None or key > best[0]):
-            best = (key, res)
-    if best is None:
-        raise RuntimeError("No XLSX resource with a recognisable quarter in the CKAN package")
-    return best[1]
-
-
 def fetch() -> tuple[Path, bool]:
     """Download the newest file. Returns (path, changed_since_last_download)."""
-    package = common.ckan_package(DATASET_ID)
-    res = latest_resource(package)
-    content = common.http_get(res["url"], timeout=120)
-    if content[:2] != b"PK":  # xlsx is a zip; guards against HTML error/outage pages
-        raise RuntimeError(f"{res['url']} did not return an XLSX file")
-    meta = {
-        "dataset": DATASET_ID,
-        "resource_name": res.get("name"),
-        "source_url": res["url"],
-        "metadata_modified": package.get("metadata_modified"),
-    }
-    return common.save_raw(RAW_DIR, content, "median_rents_lga", ".xlsx", meta)
+    return homes_vic.fetch_latest(DATASET_ID, RAW_DIR, "median_rents_lga")
 
 
 # --------------------------------------------------------------------------- parse
-def _quarter_end(label: str) -> pd.Timestamp:
-    m = re.fullmatch(r"\s*([A-Za-z]{3})[a-z]*\s+(\d{4})\s*", str(label))
-    if not m or m.group(1).lower() not in MONTH_END:
-        raise ValueError(f"Unrecognised quarter label: {label!r}")
-    month, day = MONTH_END[m.group(1).lower()]
-    return pd.Timestamp(year=int(m.group(2)), month=month, day=day)
-
-
 def _parse_sheet(raw: pd.DataFrame, dwelling_type: str) -> pd.DataFrame:
-    """raw = sheet read with header=None. Rows: 0 title, 1 quarter, 2 Count/Median, 3+ data."""
-    periods = raw.iloc[1, 2:].ffill()
-    metrics = raw.iloc[2, 2:]
-    body = raw.iloc[3:].copy()
-    body[0] = body[0].ffill()  # region only appears on the first row of each region
-    body = body[body[1].notna() & ~body[1].isin(NON_LGA)]
-    # The METRO NON-METRO block sits after a blank row and uses non-LGA labels (excluded above).
-
-    frames = []
-    for col in raw.columns[2:]:
-        if pd.isna(metrics[col]) or pd.isna(periods[col]):
-            continue
-        frames.append(
-            pd.DataFrame(
-                {
-                    "region": body[0].to_numpy(),
-                    "lga": body[1].to_numpy(),
-                    "quarter": _quarter_end(periods[col]),
-                    "metric": str(metrics[col]).strip().lower(),
-                    "value": body[col].to_numpy(),
-                }
-            )
-        )
-    long = pd.concat(frames, ignore_index=True)
-    wide = long.pivot_table(
-        index=["region", "lga", "quarter"], columns="metric", values="value", aggfunc="first"
-    ).reset_index()
-
+    """raw = sheet read with header=None. Col A region (first row only), col B LGA, then Count/Median."""
+    long = homes_vic.wide_to_long(raw, {0: "region", 1: "lga"}, key_col=1, drop=NON_LGA, ffill=(0,))
+    wide = homes_vic.pivot_metrics(long, ["region", "lga", "quarter"])
     out = pd.DataFrame(
         {
             "region": wide["region"],

@@ -285,7 +285,7 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 - [x] S08 WPI Victoria extractor (`extractors/wpi.py`) + `stg_wpi` (2026-12-20)
 - [x] S05–S06 Census 2021 by LGA (`extractors/census.py`, G02/G33/G37/G40) + 4 staging models (2026-12-20)
 - [x] S09 SEIFA 2021, S10–S11 LGA 2021/2026 (`extractors/seifa.py`, `extractors/boundaries.py`) + mart `dim_lga` (D17) (2026-12-20)
-- [ ] Remaining tabular sources before automation (D16): S03 → S02
+- [x] S03 affordable lettings + S02 suburb rents (`extractors/affordable.py`, `extractors/suburb_rents.py`, shared `homes_vic.py`) (2026-12-20)
 - [ ] GitHub Actions pipeline workflow (cron + manual)
 - [ ] Census + WPI → `fct_affordability_lga` (`dim_lga` done, D17)
 - [ ] Start VHR snapshots: first live run on Tony's Mac; keep `data/raw/s12_vhr/` across Actions runs (D13)

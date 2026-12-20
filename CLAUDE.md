@@ -39,21 +39,26 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
 ```
 
 ## Current state (update every session)
-- Phase 0 in progress. S01 (rent) and S04 (CPI) extractors work on real data. S12 (VHR)
-  extractor + `stg_vhr` built and tested on a real page capture; first live snapshot not taken yet
-  (needs a run on Tony's Mac: `python -m extractors.run --only S12`). S08 (WPI Victoria)
-  extractor + `stg_wpi` ran on real data (117 quarters). S05–S06 Census (G02, G33, G37, G40) extractor
-  + 4 staging models ran on real data (79 LGAs match rent). S09 SEIFA, S10–S11 LGA boundaries
-  extractors + mart `dim_lga` (D17) ran on real data; full `dbt build` on the Mac: 91 pass, 1 known warn.
-- dbt staging + mart `fct_real_rent_lga` done (D15); `dbt build` 29/29 passes.
-- Extractors share `extractors/common.py`; registry in `extractors/sources.yml`.
-- Next (D16): sources S03 → S02, each with extractor, test,
-  staging and note; then marts, GitHub Actions, JSON export, dashboard.
+- Phase 0 sources done: S01 rent, S04 CPI, S08 WPI, S12 VHR (snapshots), S05–S06 Census 2021,
+  S09 SEIFA, S10–S11 LGA boundaries all run on real data. S03 affordable lettings and S02 suburb rents
+  have extractors + staging; first live run pending on Tony's Mac.
+- dbt on DuckDB: 13 staging models, marts `fct_real_rent_lga` (D15) and `dim_lga` (D17, the LGA key
+  table). Last full `dbt build` on the Mac: 91 pass, 1 known warn (VHR source slip).
+- Extractors share `extractors/common.py` (+ `homes_vic.py` for S01–S03); registry `extractors/sources.yml`.
+- Next (D16): live run of S02/S03 -> GitHub Actions workflow (every 3 weeks, keep VHR snapshots as a
+  Release asset, D13) -> JSON export -> React dashboard. `fct_affordability_lga` is Phase 1.
 - Planned later (do not start before Phase 0 is stable): pluggable forecast models (Phase 1),
   Rent Finder v1 in the browser (Phase 1.5), RAG + agent on the OCI VM (Phase 2–3).
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-20 · chat · S03 affordable lettings by LGA (`extractors/affordable.py`) and S02 moving annual
+  rent by suburb group (`extractors/suburb_rents.py`); shared `extractors/homes_vic.py` (latest CKAN XLSX
+  + wide-sheet parser) now also used by S01 - re-parsed Tony's real S01 file: output identical
+  (60,277 rows, assert_frame_equal). Staging `stg_affordable_lettings`, `stg_suburb_rents`, grain/
+  suppression test; S03 LGAs added to the dim_lga coverage test. 5 new pytest (41 total); `dbt build`
+  102 pass + 1 known warn with SYNTHETIC S02/S03 values in a sandbox copy. Layouts checked by opening the
+  real Jun 2026 files in the browser. Not committed.
 - 2026-12-20 · chat · S09–S11: `extractors/seifa.py` (ABS_SEIFA2021_LGA 1.1.0, whole country, keep Vic),
   `extractors/boundaries.py` (ABS ArcGIS map service: LGA 2021 attributes; LGA 2026 simplified GeoJSON
   ~160 KB + label points as centres). Staging `stg_seifa`, `stg_lga_2021`, `stg_lga_2026`; seed

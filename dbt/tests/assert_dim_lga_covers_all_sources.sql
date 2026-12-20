@@ -3,6 +3,9 @@ with checks as (
     select 'rent' as source, lga as key from (select distinct lga from {{ ref('stg_rent') }})
     where lga not in (select lga from {{ ref('dim_lga') }})
     union all
+    select 'affordable_lettings', lga from (select distinct lga from {{ ref('stg_affordable_lettings') }})
+    where lga not in (select lga from {{ ref('dim_lga') }})
+    union all
     select 'census_g02', lga_code from {{ ref('stg_census_medians') }}
     where lga_code not in (select lga_code_2021 from {{ ref('dim_lga') }})
     union all

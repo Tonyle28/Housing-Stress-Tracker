@@ -1,9 +1,10 @@
-{# ABS LGA names (2021 or 2026 edition) -> names used in the rent data (S01 / stg_rent).
+{# ABS / Homes Victoria LGA names -> the rent data's names (stg_rent.lga, dim_lga.lga).
    Codes, not names, are the join key in marts (via dim_lga, D7); this keeps staging readable. #}
 {% macro harmonise_lga_name(col) -%}
     case regexp_replace({{ col }}, ' \(Vic\.?\)$', '')
         when 'Moreland' then 'Merri-bek'          -- renamed 26 Sep 2022
         when 'Colac Otway' then 'Colac-Otway'
+        when 'Mornington Penin''a' then 'Mornington Peninsula'   -- Homes Victoria abbreviation
         else regexp_replace({{ col }}, ' \(Vic\.?\)$', '')
     end
 {%- endmacro %}

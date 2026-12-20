@@ -73,5 +73,18 @@ sources:
     kind: arcgis_geojson
     tables: [LGA2026]
     licence: CC BY 4.0
-  - {id: S03, name: Homes Victoria - affordable lettings by LGA, status: planned}
-  - {id: S02, name: Homes Victoria - moving annual rents by suburb, status: planned}
+  - id: S03
+    name: Homes Victoria - affordable rental dwellings (lettings) by LGA
+    status: active
+    module: extractors.affordable
+    kind: ckan_xlsx
+    dataset_id: rental-report-quarterly-affordable-rental-dwellings-by-lga
+    licence: CC BY 4.0
+
+  - id: S02
+    name: Homes Victoria - moving annual median rent by suburb and town
+    status: active
+    module: extractors.suburb_rents
+    kind: ckan_xlsx
+    dataset_id: rental-report-quarterly-moving-annual-rents-by-suburb-and-town
+    licence: CC BY 4.0

@@ -163,3 +163,34 @@ models:
     columns:
       - name: lga_code_2026
         data_tests: [not_null, unique]
+
+  - name: stg_affordable_lettings
+    description: >
+      S03 affordable new lettings per LGA x dwelling type (1, 2, 3, 4+ bedroom, All properties) x quarter,
+      Mar 2000 onwards. affordable_share is a 0-1 share. lga matches dim_lga.lga.
+    columns:
+      - name: lga
+        data_tests: [not_null]
+      - name: dwelling_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1 bedroom, 2 bedroom, 3 bedroom, 4+ bedroom, All properties]
+      - name: quarter
+        data_tests: [not_null]
+      - name: is_suppressed
+        data_tests: [not_null]
+
+  - name: stg_suburb_rents
+    description: >
+      S02 moving annual (12-month) median rent of new lettings per Homes Victoria suburb group (~146 in
+      13 regions) x dwelling type x quarter. Suppressed cells are NULL with is_suppressed = true.
+    columns:
+      - name: suburb_group
+        data_tests: [not_null]
+      - name: hv_region
+        data_tests: [not_null]
+      - name: quarter
+        data_tests: [not_null]
+      - name: is_suppressed
+        data_tests: [not_null]
