@@ -284,9 +284,10 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 - [x] S12 VHR extractor (`extractors/vhr.py`, snapshot history) + `stg_vhr`; tested on a real page capture, `dbt build` 42 pass + 1 expected warn (2026-12-19)
 - [x] S08 WPI Victoria extractor (`extractors/wpi.py`) + `stg_wpi` (2026-12-20)
 - [x] S05–S06 Census 2021 by LGA (`extractors/census.py`, G02/G33/G37/G40) + 4 staging models (2026-12-20)
-- [ ] Remaining tabular sources before automation (D16): S09–S11 → S03 → S02
+- [x] S09 SEIFA 2021, S10–S11 LGA 2021/2026 (`extractors/seifa.py`, `extractors/boundaries.py`) + mart `dim_lga` (D17) (2026-12-20)
+- [ ] Remaining tabular sources before automation (D16): S03 → S02
 - [ ] GitHub Actions pipeline workflow (cron + manual)
-- [ ] Census + WPI → `fct_affordability_lga`; `dim_lga` with crosswalk
+- [ ] Census + WPI → `fct_affordability_lga` (`dim_lga` done, D17)
 - [ ] Start VHR snapshots: first live run on Tony's Mac; keep `data/raw/s12_vhr/` across Actions runs (D13)
 - [ ] Forecast model interface + backtest selection (Phase 1)
 - [ ] Rent Finder v1: S02 suburb rents, SAL centroids, geocoding, scoring, listing-site links (Phase 1.5)
@@ -309,6 +310,7 @@ Add a row whenever an architectural decision is made or changed. Newest first.
 
 | # | Date | Decision | Why | Revisit when |
 |---|---|---|---|---|
+| D17 | 2026-12-20 | `dim_lga` (mart, 79 rows, ASGS 2026) is the single LGA key table: `lga_code_2026` for the map, `lga_code_2021` for Census/SEIFA, `lga` = rent-data name. 2021→2026 code changes live in a dbt seed (only Moreland→Merri-bek in Victoria). Boundaries come from the ABS ArcGIS map service as simplified GeoJSON (~160 KB) | Checked: Victorian LGAs did not change shape 2021–2026, so no area apportioning is needed; the map service avoids a large shapefile ZIP and GIS dependencies | ABS changes a Victorian LGA, or the map service stops working (fallback: ABS boundary ZIP + mapshaper) |
 | D16 | 2026-12-09 | Build order: pull the remaining Phase 0–1 tabular sources and build their marts first, then the GitHub Actions workflow, then JSON export and the dashboard | Automating two sources adds little; one pass over a complete pipeline is simpler | Source work stalls and a visible demo is needed sooner |
 | D15 | 2026-12-09 | `fct_real_rent_lga` grain is LGA × dwelling type × quarter; real rent is in the dollars of the latest rent quarter (stored as `base_quarter`); suppressed rows are kept with NULL values | The source has 7 dwelling types that forecasts and Rent Finder need; latest-quarter dollars are easy to read; gaps stay visible | A fixed base is needed to compare figures across releases |
 | D14 | 2026-12-03 | The Forecast page shows the backtest winner by default and a "Compare models" panel with every candidate's forecast and error; users never need to pick a model | Transparency and a good demo; non-technical users still see one answer | JSON size becomes a problem |

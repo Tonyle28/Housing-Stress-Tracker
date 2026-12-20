@@ -43,16 +43,24 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
   extractor + `stg_vhr` built and tested on a real page capture; first live snapshot not taken yet
   (needs a run on Tony's Mac: `python -m extractors.run --only S12`). S08 (WPI Victoria)
   extractor + `stg_wpi` ran on real data (117 quarters). S05–S06 Census (G02, G33, G37, G40) extractor
-  + 4 staging models built; first real run pending on the Mac.
+  + 4 staging models ran on real data (79 LGAs match rent). S09 SEIFA, S10–S11 LGA boundaries
+  extractors + mart `dim_lga` (D17) ran on real data; full `dbt build` on the Mac: 91 pass, 1 known warn.
 - dbt staging + mart `fct_real_rent_lga` done (D15); `dbt build` 29/29 passes.
 - Extractors share `extractors/common.py`; registry in `extractors/sources.yml`.
-- Next (D16): sources S09–S11 → S03 → S02, each with extractor, test,
+- Next (D16): sources S03 → S02, each with extractor, test,
   staging and note; then marts, GitHub Actions, JSON export, dashboard.
 - Planned later (do not start before Phase 0 is stable): pluggable forecast models (Phase 1),
   Rent Finder v1 in the browser (Phase 1.5), RAG + agent on the OCI VM (Phase 2–3).
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-20 · chat · S09–S11: `extractors/seifa.py` (ABS_SEIFA2021_LGA 1.1.0, whole country, keep Vic),
+  `extractors/boundaries.py` (ABS ArcGIS map service: LGA 2021 attributes; LGA 2026 simplified GeoJSON
+  ~160 KB + label points as centres). Staging `stg_seifa`, `stg_lga_2021`, `stg_lga_2026`; seed
+  `lga_code_changes_2021_2026` (Moreland 25250 -> Merri-bek 24700, the only Vic change); mart `dim_lga`
+  (79 rows, region from rent data) + 2 tests (every source finds its LGA; changed code keeps area).
+  Decision D17. 6 new pytest (36 total); `dbt build` 91 pass + 1 known warn on SYNTHETIC S09–S11 values
+  with real codes/names in a sandbox copy. Map-service queries replayed in the browser. Not committed.
 - 2026-12-20 · chat · S05–S06 Census 2021 by LGA: `extractors/census.py` (ABS API `C21_G02/G33/G37/G40_LGA`,
   key `..LGA2021.2`, labelled CSV; checks totals allowing for ABS perturbation), `run.py` passes
   `tables` from `sources.yml`, `abs_csv(labels=True)`. Staging `stg_census_medians` (wide),

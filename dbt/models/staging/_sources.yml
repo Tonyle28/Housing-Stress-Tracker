@@ -31,3 +31,9 @@ sources:
         description: Census 2021 G37 tenure and landlord type by dwelling structure (dwellings), Victorian LGAs.
       - name: s06_census_g40
         description: Census 2021 G40 rent (weekly) by landlord type (renting households), Victorian LGAs.
+      - name: s09_seifa_2021_lga
+        description: ABS SEIFA 2021 by LGA (2021 boundaries), Victorian rows. Long format (LGA x index x measure).
+      - name: s10_lga_2021_vic
+        description: ABS ASGS 2021 LGAs in Victoria (code, name, area). Codes used by Census 2021 and SEIFA.
+      - name: s11_lga_2026_vic
+        description: ABS ASGS 2026 LGAs in Victoria (code, name, area, ABS label point as centre). Shapes in s11_lga_2026_vic.geojson.

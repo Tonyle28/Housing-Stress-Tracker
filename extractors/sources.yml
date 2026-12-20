@@ -50,8 +50,28 @@ sources:
     kind: abs_sdmx
     tables: [G33, G37, G40]
     licence: CC BY 4.0
-  - {id: S09, name: ABS SEIFA 2021 by LGA, status: planned}
-  - {id: S10, name: ASGS LGA boundaries 2021, status: planned}
-  - {id: S11, name: ASGS LGA boundaries 2026, status: planned}
+  - id: S09
+    name: ABS SEIFA 2021 by LGA (Victoria)
+    status: active
+    module: extractors.seifa
+    kind: abs_sdmx
+    dataflow: ABS,ABS_SEIFA2021_LGA,1.1.0
+    licence: CC BY 4.0
+
+  - id: S10
+    name: ABS ASGS LGA 2021 (Victoria) - codes, names, areas
+    status: active
+    module: extractors.boundaries
+    kind: arcgis_geojson
+    tables: [LGA2021]
+    licence: CC BY 4.0
+
+  - id: S11
+    name: ABS ASGS LGA 2026 (Victoria) - simplified boundaries and centre points
+    status: active
+    module: extractors.boundaries
+    kind: arcgis_geojson
+    tables: [LGA2026]
+    licence: CC BY 4.0
   - {id: S03, name: Homes Victoria - affordable lettings by LGA, status: planned}
   - {id: S02, name: Homes Victoria - moving annual rents by suburb, status: planned}

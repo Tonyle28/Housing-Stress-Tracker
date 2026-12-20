@@ -1,0 +1,12 @@
+version: 2
+
+seeds:
+  - name: lga_code_changes_2021_2026
+    description: >
+      Victorian LGA codes that differ between ASGS 2021 and 2026. Checked 2026-12-20 against the ABS
+      map service: all other 78 LGAs keep their code, name (apart from the '(Vic.)' -> '(Vic)' suffix)
+      and area. Add a row here if a later ASGS edition changes a Victorian LGA.
+    config:
+      column_types:
+        lga_code_2021: varchar
+        lga_code_2026: varchar

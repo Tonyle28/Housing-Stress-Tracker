@@ -38,6 +38,28 @@ models:
       - name: real_yoy
         description: Percent change in real_rent_weekly vs the same quarter a year earlier.
 
+  - name: dim_lga
+    description: >
+      One row per Victorian LGA (79, ASGS 2026), with the codes and names every source uses: lga_code_2026
+      (map), lga_code_2021 (Census, SEIFA), lga (rent data and display). region comes from the rent data
+      (8 Homes Victoria regions; '... Metro' = metropolitan Melbourne). Centre = ABS label point.
+    columns:
+      - name: lga_code_2026
+        data_tests: [not_null, unique]
+      - name: lga_code_2021
+        data_tests: [not_null, unique]
+      - name: lga
+        data_tests: [not_null, unique]
+      - name: lga_name_abs_2021
+        description: NULL would mean a 2026 LGA with no 2021 match; tested.
+        data_tests: [not_null]
+      - name: region
+        data_tests: [not_null]
+      - name: centre_lon
+        data_tests: [not_null]
+      - name: centre_lat
+        data_tests: [not_null]
+
 unit_tests:
   - name: real_rent_and_yoy_logic
     description: SYNTHETIC rows. 10% nominal rise with 5% inflation; a suppressed prior year gives NULL YoY.

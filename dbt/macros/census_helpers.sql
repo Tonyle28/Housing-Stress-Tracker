@@ -1,10 +1,10 @@
-{# ABS 2021 LGA names -> names used in the rent data (S01 / stg_rent). The full 2021 <-> 2026
-   crosswalk belongs in dim_lga (D7); this only covers renames and spelling. #}
+{# ABS LGA names (2021 or 2026 edition) -> names used in the rent data (S01 / stg_rent).
+   Codes, not names, are the join key in marts (via dim_lga, D7); this keeps staging readable. #}
 {% macro harmonise_lga_name(col) -%}
-    case regexp_replace({{ col }}, ' \((Vic\.)\)$', '')
+    case regexp_replace({{ col }}, ' \(Vic\.?\)$', '')
         when 'Moreland' then 'Merri-bek'          -- renamed 26 Sep 2022
         when 'Colac Otway' then 'Colac-Otway'
-        else regexp_replace({{ col }}, ' \((Vic\.)\)$', '')
+        else regexp_replace({{ col }}, ' \(Vic\.?\)$', '')
     end
 {%- endmacro %}
 
