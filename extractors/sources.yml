@@ -35,8 +35,21 @@ sources:
     dataflow: ABS,WPI,1.2.0
     key: 1.THRPEB.7.TOT.10.2.Q
     licence: CC BY 4.0
-  - {id: S05, name: ABS Census 2021 G02 by LGA, status: planned}
-  - {id: S06, name: "ABS Census 2021 G33, G37, G40 by LGA", status: planned}
+  - id: S05
+    name: ABS Census 2021 G02 medians by LGA (Victoria)
+    status: active
+    module: extractors.census
+    kind: abs_sdmx
+    tables: [G02]
+    licence: CC BY 4.0
+
+  - id: S06
+    name: "ABS Census 2021 G33 income, G37 tenure, G40 rent by LGA (Victoria)"
+    status: active
+    module: extractors.census
+    kind: abs_sdmx
+    tables: [G33, G37, G40]
+    licence: CC BY 4.0
   - {id: S09, name: ABS SEIFA 2021 by LGA, status: planned}
   - {id: S10, name: ASGS LGA boundaries 2021, status: planned}
   - {id: S11, name: ASGS LGA boundaries 2026, status: planned}

@@ -23,3 +23,11 @@ sources:
           snapshot (snapshot_at); the page shows only the last 5 quarters, so history = all snapshots.
           Grain: snapshot_at x applicant_group x application_subset x table_id x category x quarter.
           '<5' cells are NULL with is_suppressed = true.
+      - name: s05_census_g02
+        description: Census 2021 G02 selected medians and averages, Victorian LGAs (2021 boundaries). Long format.
+      - name: s06_census_g33
+        description: Census 2021 G33 total household income (weekly) by household composition, Victorian LGAs.
+      - name: s06_census_g37
+        description: Census 2021 G37 tenure and landlord type by dwelling structure (dwellings), Victorian LGAs.
+      - name: s06_census_g40
+        description: Census 2021 G40 rent (weekly) by landlord type (renting households), Victorian LGAs.

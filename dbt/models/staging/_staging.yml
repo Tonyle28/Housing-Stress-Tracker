@@ -99,3 +99,43 @@ models:
         data_tests: [not_null]
       - name: is_total
         data_tests: [not_null]
+
+  - name: stg_census_medians
+    description: >
+      Census 2021 G02 medians per Victorian LGA (2021 boundaries, 79 LGAs). `lga` is harmonised to the
+      rent data's names (Moreland -> Merri-bek, Colac Otway -> Colac-Otway). August 2021 values.
+    columns:
+      - name: lga_code
+        data_tests: [not_null, unique]
+      - name: lga
+        data_tests: [not_null, unique]
+      - name: median_household_income_weekly
+        description: AU$ per week, 2021.
+        data_tests: [not_null]
+      - name: median_rent_weekly
+        description: AU$ per week, all renting households (not new lettings), 2021.
+        data_tests: [not_null]
+
+  - name: stg_census_household_income
+    description: Census 2021 G33 households by weekly income band x household composition, per LGA.
+    columns:
+      - name: lga
+        data_tests: [not_null]
+      - name: households
+        data_tests: [not_null]
+
+  - name: stg_census_tenure
+    description: Census 2021 G37 dwellings by tenure/landlord type x dwelling structure, per LGA.
+    columns:
+      - name: lga
+        data_tests: [not_null]
+      - name: dwellings
+        data_tests: [not_null]
+
+  - name: stg_census_rent
+    description: Census 2021 G40 renting households by weekly rent band x landlord type, per LGA.
+    columns:
+      - name: lga
+        data_tests: [not_null]
+      - name: households
+        data_tests: [not_null]

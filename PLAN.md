@@ -283,7 +283,8 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 - [x] `extractors/sources.yml`, shared `extractors/common.py` and one-command `python -m extractors.run` (2026-12-09)
 - [x] S12 VHR extractor (`extractors/vhr.py`, snapshot history) + `stg_vhr`; tested on a real page capture, `dbt build` 42 pass + 1 expected warn (2026-12-19)
 - [x] S08 WPI Victoria extractor (`extractors/wpi.py`) + `stg_wpi` (2026-12-20)
-- [ ] Remaining tabular sources before automation (D16): S05–S06 → S09–S11 → S03 → S02
+- [x] S05–S06 Census 2021 by LGA (`extractors/census.py`, G02/G33/G37/G40) + 4 staging models (2026-12-20)
+- [ ] Remaining tabular sources before automation (D16): S09–S11 → S03 → S02
 - [ ] GitHub Actions pipeline workflow (cron + manual)
 - [ ] Census + WPI → `fct_affordability_lga`; `dim_lga` with crosswalk
 - [ ] Start VHR snapshots: first live run on Tony's Mac; keep `data/raw/s12_vhr/` across Actions runs (D13)

@@ -67,9 +67,10 @@ def abs_quarter_end(period: str) -> pd.Timestamp:
     return pd.Timestamp(year=int(year), month=month, day=day)
 
 
-def abs_csv(dataflow: str, key: str) -> bytes:
-    """One ABS Data API series as SDMX CSV."""
-    content = http_get(abs_url(dataflow, key), accept=ABS_CSV_ACCEPT)
+def abs_csv(dataflow: str, key: str, labels: bool = False) -> bytes:
+    """One ABS Data API query as SDMX CSV. labels=True writes each code as 'code: label'."""
+    accept = ABS_CSV_ACCEPT + (";labels=both" if labels else "")
+    content = http_get(abs_url(dataflow, key), accept=accept)
     if not content.startswith(b"DATAFLOW,"):  # guards against HTML error / outage pages
         raise RuntimeError(f"{abs_url(dataflow, key)} did not return SDMX CSV")
     return content

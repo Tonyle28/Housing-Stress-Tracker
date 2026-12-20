@@ -30,7 +30,11 @@ def run_all(only: list[str] | None = None, force: bool = False) -> list[str]:
     for source in active:
         print(f"[{source['id']}] {source['name']}")
         try:
-            importlib.import_module(source["module"]).run(force=force)
+            module = importlib.import_module(source["module"])
+            if "tables" in source:  # one module serving several tables (e.g. Census S05/S06)
+                module.run(force=force, tables=source["tables"])
+            else:
+                module.run(force=force)
         except Exception:
             traceback.print_exc()
             failed.append(source["id"])
