@@ -66,7 +66,7 @@ def fetch_latest(dataset_id: str, raw_dir: Path, stem: str) -> tuple[Path, bool]
 # --------------------------------------------------------------------------- parse
 def quarter_end(label: str) -> pd.Timestamp:
     """'Jun 1999' / 'Sept 2024' -> quarter-end date."""
-    m = re.fullmatch(r"\s*([A-Za-z]{3})[a-z]*\s+(\d{4})\s*", str(label))
+    m = re.fullmatch(r"\s*([A-Za-z]{3})[a-z]*\s*(\d{4})\s*", str(label))  # S03 has "Dec2013"
     if not m or m.group(1).lower() not in MONTH_END:
         raise ValueError(f"Unrecognised quarter label: {label!r}")
     month, day = MONTH_END[m.group(1).lower()]

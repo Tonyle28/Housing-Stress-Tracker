@@ -40,8 +40,8 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
 
 ## Current state (update every session)
 - Phase 0 sources done: S01 rent, S04 CPI, S08 WPI, S12 VHR (snapshots), S05–S06 Census 2021,
-  S09 SEIFA, S10–S11 LGA boundaries all run on real data. S03 affordable lettings and S02 suburb rents
-  have extractors + staging; first live run pending on Tony's Mac.
+  S09 SEIFA, S10–S11 LGA boundaries all run on real data. S02 suburb rents ran on real data;
+  S03 affordable lettings parses the real file after the 12-28 fix (rerun on the Mac pending).
 - dbt on DuckDB: 13 staging models, marts `fct_real_rent_lga` (D15) and `dim_lga` (D17, the LGA key
   table). Last full `dbt build` on the Mac: 91 pass, 1 known warn (VHR source slip).
 - Extractors share `extractors/common.py` (+ `homes_vic.py` for S01–S03); registry `extractors/sources.yml`.
@@ -52,6 +52,9 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-28 · chat · Live run 12-20: S02 OK; S03 failed on a header typo `Dec2013` (no space). Quarter
+  parser in `homes_vic.py` now allows an optional space (+1 test assertion); the real S03 file parses:
+  41,870 rows = 79 LGAs x 5 types x 106 quarters, no suppressed cells. Not committed.
 - 2026-12-20 · chat · S03 affordable lettings by LGA (`extractors/affordable.py`) and S02 moving annual
   rent by suburb group (`extractors/suburb_rents.py`); shared `extractors/homes_vic.py` (latest CKAN XLSX
   + wide-sheet parser) now also used by S01 - re-parsed Tony's real S01 file: output identical

@@ -76,6 +76,7 @@ def test_quarter_end_dates():
     assert rent._quarter_end("Jun 1999") == pd.Timestamp("1999-06-30")
     assert rent._quarter_end("Sept 2024") == pd.Timestamp("2024-09-30")
     assert rent._quarter_end("Mar 2026") == pd.Timestamp("2026-03-31")
+    assert rent._quarter_end("Dec2013") == pd.Timestamp("2013-12-31")  # missing space, as in the real S03 file
     with pytest.raises(ValueError):
         rent._quarter_end("2026 Q2")
 
