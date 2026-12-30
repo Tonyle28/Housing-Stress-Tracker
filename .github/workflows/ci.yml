@@ -1,0 +1,26 @@
+# Fast checks on every push and pull request: unit tests and dbt parsing (no data, no network).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: pytest
+        run: pytest -q
+      - name: dbt parse
+        run: dbt parse --project-dir dbt --profiles-dir dbt

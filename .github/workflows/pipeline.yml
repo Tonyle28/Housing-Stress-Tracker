@@ -1,0 +1,88 @@
+# Scheduled data pipeline (decisions D2, D8, D13, D18): extractors -> dbt build, every 3 weeks.
+# State between runs (downloaded files, manifests, VHR snapshots, Parquet) lives in the
+# "pipeline-state" GitHub Release; see scripts/state.sh and docs/ops/pipeline.md.
+name: pipeline
+
+on:
+  schedule:
+    - cron: "17 19 * * 0"   # Sunday 19:17 UTC = Monday 06:17 in Melbourne (05:17 in winter)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Re-parse sources even if their files are unchanged
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # to create/update the pipeline-state release; nothing else
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    # Weekly cron that runs only every third ISO week (D8). Manual runs always go ahead.
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; echo "Manual run"; exit 0
+          fi
+          week=$(date -u +%V)
+          if [ $((10#$week % 3)) -eq 0 ]; then go=true; else go=false; fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "ISO week $week: run = $go"
+
+  run:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Restore state from the pipeline-state release
+        run: |
+          scripts/state.sh download
+          scripts/state.sh unpack
+
+      - name: Extract all active sources
+        id: extract
+        continue-on-error: true   # one failing source must not stop dbt or the state upload
+        run: python -m extractors.run ${{ inputs.force && '--force' || '' }}
+
+      - name: dbt build
+        id: dbt
+        continue-on-error: true
+        run: |
+          mkdir -p data/warehouse
+          dbt build --project-dir dbt --profiles-dir dbt
+
+      - name: Save state to the pipeline-state release
+        run: |
+          scripts/state.sh pack
+          scripts/state.sh upload
+
+      - name: Summary
+        if: always()
+        run: python scripts/run_summary.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail the run if a step failed
+        if: steps.extract.outcome == 'failure' || steps.dbt.outcome == 'failure'
+        run: |
+          echo "extract: ${{ steps.extract.outcome }}, dbt: ${{ steps.dbt.outcome }}"
+          exit 1

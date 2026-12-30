@@ -32,3 +32,8 @@ frontend/dist/
 dbt/.user.yml
 data/exports/*
 !data/exports/.gitkeep
+
+# Pipeline state (scripts/state.sh)
+state.tar.gz
+state-*.tar.gz
+.state_baseline

@@ -40,18 +40,26 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
 
 ## Current state (update every session)
 - Phase 0 sources done: S01 rent, S04 CPI, S08 WPI, S12 VHR (snapshots), S05–S06 Census 2021,
-  S09 SEIFA, S10–S11 LGA boundaries all run on real data. S02 suburb rents ran on real data;
-  S03 affordable lettings parses the real file after the 12-28 fix (rerun on the Mac pending).
+  S09 SEIFA, S10–S11 LGA boundaries all run on real data. S02 suburb rents and S03 affordable
+  lettings ran on real data too (all 10 Phase 0 sources). Last `dbt build` (12-28): 102 ok, 1 known warn.
 - dbt on DuckDB: 13 staging models, marts `fct_real_rent_lga` (D15) and `dim_lga` (D17, the LGA key
-  table). Last full `dbt build` on the Mac: 91 pass, 1 known warn (VHR source slip).
+  table).
 - Extractors share `extractors/common.py` (+ `homes_vic.py` for S01–S03); registry `extractors/sources.yml`.
-- Next (D16): live run of S02/S03 -> GitHub Actions workflow (every 3 weeks, keep VHR snapshots as a
-  Release asset, D13) -> JSON export -> React dashboard. `fct_affordability_lga` is Phase 1.
+- GitHub Actions written (D18): `pipeline.yml` every 3 weeks + manual, `ci.yml` on push; state in the
+  `pipeline-state` release via `scripts/state.sh` (runbook `docs/ops/pipeline.md`). Pending: seed the
+  state from the Mac, first manual run.
+- Next (D16): JSON export -> React dashboard. `fct_affordability_lga` is Phase 1.
 - Planned later (do not start before Phase 0 is stable): pluggable forecast models (Phase 1),
   Rent Finder v1 in the browser (Phase 1.5), RAG + agent on the OCI VM (Phase 2–3).
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-30 · chat · GitHub Actions: `.github/workflows/pipeline.yml` (gate job: weekly cron, runs every
+  3rd ISO week; restore state -> extractors -> dbt build -> save state -> summary; a failing source or
+  dbt marks the run failed only at the end), `ci.yml` (pytest + dbt parse). `scripts/state.sh`
+  (download/unpack/pack/upload to release `pipeline-state`, 6 dated backups, refuses an upload with
+  fewer VHR snapshots than restored), `scripts/run_summary.py`, runbook `docs/ops/pipeline.md`, D18
+  (no Dagster yet). Tested locally: pack 3.4 MB, guard works with a fake gh, dbt parse OK. Not committed.
 - 2026-12-28 · chat · Live run 12-20: S02 OK; S03 failed on a header typo `Dec2013` (no space). Quarter
   parser in `homes_vic.py` now allows an optional space (+1 test assertion); the real S03 file parses:
   41,870 rows = 79 LGAs x 5 types x 106 quarters, no suppressed cells. Not committed.

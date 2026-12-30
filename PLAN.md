@@ -181,7 +181,7 @@ LLMs run through an API, not on the VM: the VM has only 2 OCPUs and no GPU.
 RAM figures are estimates, not measured. Set `mem_limit` per container.
 
 ### Deploy steps
-1. Phase 0: add `.github/workflows/pipeline.yml` (cron + manual trigger): extractors → `dbt build` → JSON export. Keep the DuckDB file, Parquet and manifests between runs as a GitHub Release asset (D13).
+1. Phase 0: `.github/workflows/pipeline.yml` (cron + manual trigger): extractors → `dbt build` (JSON export to be added). Raw files, manifests, VHR snapshots and Parquet are kept between runs as a GitHub Release asset (D13, D18; runbook `docs/ops/pipeline.md`). The DuckDB file is rebuilt each run.
 2. Connect the frontend to Cloudflare Pages and point `<domain>` at Pages. The pipeline commits new JSON; Pages rebuilds.
 3. Phase 2: Terraform creates the VCN, subnet, security list (ports 22, 80 and 443 only), the A1 VM and the bucket.
 4. `docker compose up -d` on the VM: Postgres + pgvector, Agent API, Caddy. A small job on the VM checks Object Storage (e.g. hourly) and loads new marts, forecasts and embeddings into Postgres. Nothing pushes into the VM, so no database port is exposed.
@@ -286,7 +286,7 @@ Each phase ends with a working demo. Phase 0 is mandatory; you can stop after an
 - [x] S05–S06 Census 2021 by LGA (`extractors/census.py`, G02/G33/G37/G40) + 4 staging models (2026-12-20)
 - [x] S09 SEIFA 2021, S10–S11 LGA 2021/2026 (`extractors/seifa.py`, `extractors/boundaries.py`) + mart `dim_lga` (D17) (2026-12-20)
 - [x] S03 affordable lettings + S02 suburb rents (`extractors/affordable.py`, `extractors/suburb_rents.py`, shared `homes_vic.py`) (2026-12-20)
-- [ ] GitHub Actions pipeline workflow (cron + manual)
+- [x] GitHub Actions: `pipeline.yml` (every 3 weeks + manual) and `ci.yml` (pytest + dbt parse), state in release `pipeline-state` (D18) (2026-12-30; first run pending)
 - [ ] Census + WPI → `fct_affordability_lga` (`dim_lga` done, D17)
 - [ ] Start VHR snapshots: first live run on Tony's Mac; keep `data/raw/s12_vhr/` across Actions runs (D13)
 - [ ] Forecast model interface + backtest selection (Phase 1)
@@ -310,6 +310,7 @@ Add a row whenever an architectural decision is made or changed. Newest first.
 
 | # | Date | Decision | Why | Revisit when |
 |---|---|---|---|---|
+| D18 | 2026-12-30 | No Dagster in Phase 0: GitHub Actions runs `python -m extractors.run` then `dbt build` directly (`pipeline.yml`); `ci.yml` runs pytest + `dbt parse` on every push. State tarball in the `pipeline-state` release with 6 dated backups and a guard against losing VHR snapshots | The pipeline has two steps and one command already orchestrates the sources; Dagster adds setup without value until ML/export steps depend on each other | Phase 1 adds forecasting and JSON export with real dependencies, or runs need partial re-execution |
 | D17 | 2026-12-20 | `dim_lga` (mart, 79 rows, ASGS 2026) is the single LGA key table: `lga_code_2026` for the map, `lga_code_2021` for Census/SEIFA, `lga` = rent-data name. 2021→2026 code changes live in a dbt seed (only Moreland→Merri-bek in Victoria). Boundaries come from the ABS ArcGIS map service as simplified GeoJSON (~160 KB) | Checked: Victorian LGAs did not change shape 2021–2026, so no area apportioning is needed; the map service avoids a large shapefile ZIP and GIS dependencies | ABS changes a Victorian LGA, or the map service stops working (fallback: ABS boundary ZIP + mapshaper) |
 | D16 | 2026-12-09 | Build order: pull the remaining Phase 0–1 tabular sources and build their marts first, then the GitHub Actions workflow, then JSON export and the dashboard | Automating two sources adds little; one pass over a complete pipeline is simpler | Source work stalls and a visible demo is needed sooner |
 | D15 | 2026-12-09 | `fct_real_rent_lga` grain is LGA × dwelling type × quarter; real rent is in the dollars of the latest rent quarter (stored as `base_quarter`); suppressed rows are kept with NULL values | The source has 7 dwelling types that forecasts and Rent Finder need; latest-quarter dollars are easy to read; gaps stay visible | A fixed base is needed to compare figures across releases |
