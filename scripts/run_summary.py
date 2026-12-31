@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> None:
     print("## Pipeline run\n")
     print("| Landing file | Rows |\n|---|---:|")
-    for path in sorted((ROOT / "data" / "landing").glob("*.parquet")):
+    for path in sorted(p for p in (ROOT / "data" / "landing").glob("*.parquet") if not p.name.startswith("._")):
         try:
             rows = f"{len(pd.read_parquet(path)):,}"
         except Exception as exc:  # a broken file should show up here, not stop the summary

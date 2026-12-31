@@ -34,12 +34,14 @@ case "${1:-}" in
   unpack)
     if [ -f "$FILE" ]; then
       tar -xzf "$FILE"
+      find data -name '._*' -type f -delete   # macOS metadata files from older archives
       echo "Unpacked $FILE: $(vhr_snapshots) VHR snapshot(s)."
     fi
     vhr_snapshots > "$BASELINE"
     ;;
   pack)
-    tar -czf "$FILE" --exclude='.gitkeep' data/raw data/landing
+    # COPYFILE_DISABLE stops macOS tar adding '._*' metadata files (they look like broken Parquet on Linux)
+    COPYFILE_DISABLE=1 tar -czf "$FILE" --exclude='.gitkeep' --exclude='._*' --exclude='.DS_Store' data/raw data/landing
     echo "Packed $FILE ($(du -h "$FILE" | cut -f1)), $(vhr_snapshots) VHR snapshot(s)."
     ;;
   upload)
