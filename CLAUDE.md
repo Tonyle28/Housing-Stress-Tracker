@@ -54,6 +54,10 @@ dbt build --project-dir dbt --profiles-dir dbt   # run from the repo root; DuckD
 - Listing sites (realestate.com.au, Domain): search links only, never scrape (D12).
 
 ## Work log (newest first; keep ~15 entries, fold older ones into one summary line)
+- 2026-12-30 · chat · First CI run failed: plain `pytest` on the runner could not import `extractors`
+  (collection errors). Added `pytest.ini` (`pythonpath = .`, `testpaths = tests`); bumped actions to
+  checkout@v5 / setup-python@v6 (Node 20 deprecation warning). Reproduced and verified on a clean
+  checkout: 41 passed, dbt parse OK. Not committed.
 - 2026-12-30 · chat · GitHub Actions: `.github/workflows/pipeline.yml` (gate job: weekly cron, runs every
   3rd ISO week; restore state -> extractors -> dbt build -> save state -> summary; a failing source or
   dbt marks the run failed only at the end), `ci.yml` (pytest + dbt parse). `scripts/state.sh`
